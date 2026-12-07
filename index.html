@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content =
+        localStorage.getItem('maogai-color-scheme') ?? 'light dark';
+    } catch {}
+  </script>
+  <meta name="theme-color" content="#b71c1c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="毛概刷题">
+  <title>毛概刷题本 · 全题库 582 题</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">毛</span>
+          <div class="brand-text">
+            <h1>毛概刷题本</h1>
+            <p id="header-subtitle" class="brand-sub">共 582 题</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="btn-sheet" class="icon-btn" aria-label="打开答题卡">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span class="btn-label">答题卡</span>
+          </button>
+          <button type="button" id="btn-settings" class="icon-btn" aria-label="打开设置与数据管理">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="btn-label">设置</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 主视图切换 Tab -->
+      <nav class="main-tabs" aria-label="主导航">
+        <button type="button" class="tab-btn is-active" data-view="practice">
+          刷题练习
+        </button>
+        <button type="button" class="tab-btn" data-view="wrong">
+          错题本 <span id="badge-wrong" class="tab-badge">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-view="favorites">
+          收藏夹 <span id="badge-fav" class="tab-badge">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 刷题主区 -->
+    <main class="main-content">
+      <!-- 筛选与模式工具条 -->
+      <section class="filter-bar" aria-label="题库筛选">
+        <div class="filter-row">
+          <select id="filter-source" aria-label="选择题库">
+            <option value="all">全部题库（582题）</option>
+            <option value="choice2023">毛概2023版选择题（分章·82题）</option>
+            <option value="bank500">毛概题库500题（全题型·500题）</option>
+          </select>
+
+          <select id="filter-chapter" aria-label="选择章节">
+            <option value="all">全部章节</option>
+          </select>
+
+          <select id="filter-type" aria-label="选择题型">
+            <option value="all">全部题型</option>
+            <option value="single">单选题</option>
+            <option value="multiple">多选题</option>
+            <option value="judge">判断题</option>
+            <option value="fill">填空题</option>
+          </select>
+        </div>
+
+        <div class="filter-row filter-row-secondary">
+          <div class="search-wrap">
+            <input type="search" id="filter-search" placeholder="搜索题干或选项关键词..." aria-label="搜索题目">
+          </div>
+
+          <div class="mode-pills">
+            <button type="button" id="btn-order" class="pill-btn" title="切换顺序或随机">顺序</button>
+            <button type="button" id="btn-study-mode" class="pill-btn" title="背题模式直接显示答案">刷题模式</button>
+            <button type="button" id="btn-unanswered-only" class="pill-btn" title="仅看未做题目">全部</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 统计与进度条 -->
+      <section class="progress-strip" aria-label="当前进度">
+        <div class="progress-stats">
+          <span id="stat-pos">第 1 / 582 题</span>
+          <span class="stat-dots">
+            <span class="stat-ok">对 <strong id="stat-correct">0</strong></span>
+            <span class="stat-err">错 <strong id="stat-wrong">0</strong></span>
+            <span class="stat-acc">正确率 <strong id="stat-rate">--</strong></span>
+          </span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </section>
+
+      <!-- 错题本快捷条（仅在错题本视图展示） -->
+      <section id="wrong-banner" class="context-banner" hidden>
+        <div class="context-banner-info">
+          <strong id="wrong-banner-title">错题本</strong>
+          <span id="wrong-banner-desc">做错的题目会自动收录于此</span>
+        </div>
+        <div class="context-banner-actions">
+          <button type="button" id="btn-remove-current-wrong" class="btn-small">移出本题</button>
+          <button type="button" id="btn-clear-wrong" class="btn-small btn-danger-ghost">清空错题</button>
+        </div>
+      </section>
+
+      <!-- 题目卡片 -->
+      <article id="question-card" class="question-card" aria-live="polite">
+        <div class="q-meta">
+          <div class="q-tags">
+            <span id="q-type-tag" class="q-tag q-tag-single">单选题</span>
+            <span id="q-source-tag" class="q-tag q-tag-muted">毛概2023版</span>
+            <span id="q-chapter-tag" class="q-tag q-tag-muted">第一章</span>
+          </div>
+          <div class="q-meta-right">
+            <span id="q-wrong-count" class="wrong-count-pill" hidden>错 1 次</span>
+            <span id="q-orig-num" class="q-orig-num">#1</span>
+          </div>
+        </div>
+
+        <h2 id="q-stem" class="q-stem">正在加载题库...</h2>
+
+        <!-- 单选 / 多选 / 判断选项区 -->
+        <div id="options-list" class="options-list" role="group" aria-label="题目选项"></div>
+
+        <!-- 填空题交互区 -->
+        <div id="fill-area" class="fill-area" hidden>
+          <div class="fill-input-row">
+            <input type="text" id="fill-input" class="fill-input" placeholder="输入答案后点击核对，或直接查看答案..." autocomplete="off">
+            <button type="button" id="btn-fill-check" class="btn-primary">核对答案</button>
+          </div>
+          <div class="fill-self-actions">
+            <button type="button" id="btn-fill-reveal" class="btn-secondary">直接看答案</button>
+            <button type="button" id="btn-fill-mark-ok" class="btn-ok" hidden>我答对了</button>
+            <button type="button" id="btn-fill-mark-err" class="btn-err" hidden>答错了，记入错题</button>
+          </div>
+        </div>
+
+        <!-- 多选题提交按钮 -->
+        <div id="multi-submit-wrap" class="multi-submit-wrap" hidden>
+          <button type="button" id="btn-multi-submit" class="btn-primary btn-block">提交多选答案</button>
+        </div>
+
+        <!-- 判题反馈区 -->
+        <div id="feedback-box" class="feedback-box" hidden>
+          <div class="feedback-header">
+            <span id="feedback-status" class="feedback-status"></span>
+            <span id="feedback-answer" class="feedback-answer"></span>
+          </div>
+          <p id="feedback-extra" class="feedback-extra" hidden></p>
+        </div>
+      </article>
+
+      <!-- 空状态 -->
+      <section id="empty-state" class="empty-state" hidden>
+        <div class="empty-icon" aria-hidden="true">✓</div>
+        <h2 id="empty-title">暂无题目</h2>
+        <p id="empty-desc">当前筛选条件下没有匹配的题目。</p>
+        <button type="button" id="btn-reset-filters" class="btn-primary">重置筛选条件</button>
+      </section>
+    </main>
+
+    <!-- 底部固定操作栏 -->
+    <footer class="bottom-bar">
+      <div class="bottom-bar-inner">
+        <button type="button" id="btn-prev" class="nav-btn">
+          <span aria-hidden="true">←</span> 上一题
+        </button>
+        <button type="button" id="btn-fav" class="nav-btn nav-btn-fav" aria-pressed="false">
+          <span id="fav-icon" aria-hidden="true">☆</span> 收藏
+        </button>
+        <button type="button" id="btn-peek" class="nav-btn">
+          看答案
+        </button>
+        <button type="button" id="btn-next" class="nav-btn nav-btn-primary">
+          下一题 <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 答题卡弹窗（原生 dialog + closedby="any"） -->
+  <dialog id="dialog-sheet" class="modal-dialog sheet-dialog" closedby="any" aria-labelledby="sheet-title">
+    <div class="dialog-header">
+      <h1 id="sheet-title">答题卡</h1>
+      <form method="dialog">
+        <button type="submit" class="dialog-close" aria-label="关闭答题卡">✕</button>
+      </form>
+    </div>
+    <div class="sheet-legend">
+      <span><i class="dot dot-current"></i>当前</span>
+      <span><i class="dot dot-correct"></i>已对</span>
+      <span><i class="dot dot-wrong"></i>已错</span>
+      <span><i class="dot dot-unanswered"></i>未做</span>
+    </div>
+    <div id="sheet-grid" class="sheet-grid"></div>
+  </dialog>
+
+  <!-- 设置与备份弹窗 -->
+  <dialog id="dialog-settings" class="modal-dialog settings-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="dialog-header">
+      <h1 id="settings-title">刷题设置与数据</h1>
+      <form method="dialog">
+        <button type="submit" class="dialog-close" aria-label="关闭设置">✕</button>
+      </form>
+    </div>
+    <div class="settings-body">
+      <div class="setting-group">
+        <label class="setting-label" for="setting-theme">外观主题</label>
+        <div class="segmented" role="radiogroup" aria-label="外观主题" id="setting-theme">
+          <button type="button" class="seg-btn" data-theme="system">跟随系统</button>
+          <button type="button" class="seg-btn" data-theme="light">浅色</button>
+          <button type="button" class="seg-btn" data-theme="dark">深色</button>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">答对自动下一题</div>
+          <div class="setting-desc">单选、判断题答对后自动平滑跳转下一题</div>
+        </div>
+        <input type="checkbox" id="setting-auto-next" class="switch-input">
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">错题本自动移出</div>
+          <div class="setting-desc">在错题本中连续答对指定次数后自动移出</div>
+        </div>
+        <select id="setting-wrong-remove" aria-label="错题自动移出规则">
+          <option value="0">不自动移出</option>
+          <option value="1">答对 1 次移出</option>
+          <option value="2">连续答对 2 次移出</option>
+        </select>
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <div class="setting-group">
+        <div class="setting-title">跨设备同步 / 备份</div>
+        <div class="setting-desc">导出 JSON 文件可在手机与电脑间同步错题本、收藏和刷题记录。</div>
+        <div class="data-actions">
+          <button type="button" id="btn-export" class="btn-secondary">导出进度 JSON</button>
+          <button type="button" id="btn-import" class="btn-secondary">导入进度 JSON</button>
+          <input type="file" id="import-file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-title">重置作答记录</div>
+        <div class="setting-desc">清除“已做/对错”状态以重新刷题（可选择保留错题本）。</div>
+        <div class="data-actions">
+          <button type="button" id="btn-reset-answers" class="btn-danger-ghost">仅重置作答进度</button>
+          <button type="button" id="btn-reset-all" class="btn-danger-ghost">清空全部数据</button>
+        </div>
+      </div>
+
+      <div class="shortcut-hint">
+        电脑快捷键：<code>1-7</code> 或 <code>A-G</code> 选题 · <code>Enter</code> 提交/下一题 · <code>← / →</code> 切题 · <code>S</code> 收藏
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./data/questions.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

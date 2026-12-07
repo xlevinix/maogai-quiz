@@ -1,0 +1,17 @@
+{
+  "name": "毛概刷题本",
+  "short_name": "毛概刷题",
+  "description": "毛概全题库 582 题移动/桌面刷题工具，支持错题本、章节筛选与离线刷题",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8f6f2",
+  "theme_color": "#b71c1c",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
