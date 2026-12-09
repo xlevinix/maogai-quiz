@@ -136,6 +136,7 @@
           <span id="wrong-banner-desc">做错的题目会自动收录于此</span>
         </div>
         <div class="context-banner-actions">
+          <button type="button" id="btn-export-wrong-pdf" class="btn-small btn-accent-small">导出错题 PDF</button>
           <button type="button" id="btn-remove-current-wrong" class="btn-small">移出本题</button>
           <button type="button" id="btn-clear-wrong" class="btn-small btn-danger-ghost">清空错题</button>
         </div>
@@ -287,6 +288,7 @@
         <div class="setting-title">错题本保护与跨设备同步</div>
         <div id="storage-status-desc" class="setting-desc">已启用本地双备份（localStorage + IndexedDB），可复制同步码存到备忘录或导出 JSON 备份。</div>
         <div class="data-actions">
+          <button type="button" id="btn-export-wrong-pdf-settings" class="btn-primary">导出错题 PDF</button>
           <button type="button" id="btn-copy-code" class="btn-secondary">复制同步码</button>
           <button type="button" id="btn-paste-code" class="btn-secondary">同步码恢复</button>
           <button type="button" id="btn-export" class="btn-secondary">导出 JSON</button>
@@ -309,6 +311,9 @@
       </div>
     </div>
   </dialog>
+
+  <!-- 错题本 PDF 打印容器（仅打印时显示） -->
+  <section id="print-root" class="print-root" aria-hidden="true"></section>
 
   <!-- 轻提示 -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

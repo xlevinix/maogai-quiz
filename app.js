@@ -176,6 +176,7 @@
   const elWrongBannerDesc = $('wrong-banner-desc');
   const elBtnRemoveWrong = $('btn-remove-current-wrong');
   const elBtnClearWrong = $('btn-clear-wrong');
+  const elPrintRoot = $('print-root');
 
   const elCard = $('question-card');
   const elEmpty = $('empty-state');
@@ -719,6 +720,93 @@
     if (activeCell) activeCell.scrollIntoView({ block: 'center' });
   }
 
+  // 导出错题本为附带解析的 A4 矢量 PDF（调用原生打印）
+  function exportWrongBookPDF() {
+    const wrongEntries = allQuestions
+      .filter((q) => state.wrongBook[q.id])
+      .sort((a, b) => (state.wrongBook[b.id].count || 0) - (state.wrongBook[a.id].count || 0));
+
+    if (wrongEntries.length === 0) {
+      showToast('错题本为空，暂无错题可导出');
+      return;
+    }
+
+    elPrintRoot.innerHTML = '';
+
+    const header = document.createElement('div');
+    header.className = 'print-header';
+    const h1 = document.createElement('h1');
+    h1.textContent = '毛概错题本整理（含答案与解析）';
+    const metaP = document.createElement('p');
+    const dateStr = new Date().toLocaleDateString('zh-CN');
+    const typeCounts = {};
+    for (const q of wrongEntries) {
+      const label = TYPE_LABELS[q.type] || q.type;
+      typeCounts[label] = (typeCounts[label] || 0) + 1;
+    }
+    const breakdown = Object.entries(typeCounts)
+      .map(([k, v]) => `${k} ${v} 题`)
+      .join(' · ');
+    metaP.textContent = `导出日期：${dateStr} ｜ 共 ${wrongEntries.length} 道错题（${breakdown}）｜ 按错误次数从高到低排序`;
+    header.append(h1, metaP);
+    elPrintRoot.appendChild(header);
+
+    const frag = document.createDocumentFragment();
+    wrongEntries.forEach((q, idx) => {
+      const info = state.wrongBook[q.id];
+      const item = document.createElement('article');
+      item.className = 'print-item';
+
+      const head = document.createElement('div');
+      head.className = 'print-item-head';
+      const leftMeta = document.createElement('span');
+      const srcLabel = SOURCE_SHORT[q.source] || q.sourceName || q.source;
+      leftMeta.textContent = `${idx + 1}. [${TYPE_LABELS[q.type] || q.type}] ${srcLabel} · ${q.chapter}`;
+      const rightMeta = document.createElement('span');
+      rightMeta.className = 'print-badge-err';
+      rightMeta.textContent = `累计错 ${info.count || 1} 次`;
+      head.append(leftMeta, rightMeta);
+      item.appendChild(head);
+
+      const stem = document.createElement('p');
+      stem.className = 'print-stem';
+      stem.textContent = q.question;
+      item.appendChild(stem);
+
+      const ansSet = new Set(q.answer);
+      if (q.options && q.options.length > 0) {
+        const ul = document.createElement('ul');
+        ul.className = 'print-opts';
+        for (const o of q.options) {
+          const li = document.createElement('li');
+          const isAns = ansSet.has(o.key);
+          if (isAns) li.className = 'is-ans';
+          li.textContent = `${o.key}. ${o.text}${isAns ? '  ✓' : ''}`;
+          ul.appendChild(li);
+        }
+        item.appendChild(ul);
+      }
+
+      const ansP = document.createElement('p');
+      ansP.className = 'print-ans';
+      ansP.textContent = `正确答案：${formatAnswerDisplay(q)}`;
+      item.appendChild(ansP);
+
+      if (q.explanation) {
+        const expDiv = document.createElement('div');
+        expDiv.className = 'print-exp';
+        expDiv.textContent = `解析：${q.explanation}`;
+        item.appendChild(expDiv);
+      }
+
+      frag.appendChild(item);
+    });
+
+    elPrintRoot.appendChild(frag);
+    if (dlgSettings.open) dlgSettings.close();
+    window.print();
+  }
+
   // 导出与导入
   function exportProgress() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -946,6 +1034,9 @@
       peekCurrent = !peekCurrent;
       render();
     });
+
+    $('btn-export-wrong-pdf').addEventListener('click', exportWrongBookPDF);
+    $('btn-export-wrong-pdf-settings').addEventListener('click', exportWrongBookPDF);
 
     elBtnRemoveWrong.addEventListener('click', () => {
       const q = filteredList[currentIdx];

@@ -702,6 +702,12 @@ button {
   border-color: var(--border);
 }
 
+.btn-accent-small {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
 .btn-danger-ghost {
   background: transparent;
   border-color: var(--err);
@@ -1104,4 +1110,113 @@ dialog::backdrop {
 
 .toast[hidden] {
   display: none;
+}
+
+/* 错题本 PDF 打印专属样式 */
+.print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 15mm;
+  }
+
+  :root, html, body {
+    color-scheme: light !important;
+    background: #fff !important;
+    color: #1a1a1a !important;
+    font-size: 10.5pt;
+    line-height: 1.55;
+  }
+
+  .app-shell, dialog, .toast {
+    display: none !important;
+  }
+
+  .print-root {
+    display: block !important;
+    width: 100%;
+    color: #1a1a1a;
+  }
+
+  .print-header {
+    border-bottom: 2px solid #b71c1c;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+
+  .print-header h1 {
+    margin: 0 0 4px;
+    font-size: 16pt;
+    color: #b71c1c;
+  }
+
+  .print-header p {
+    margin: 0;
+    font-size: 9.5pt;
+    color: #555;
+  }
+
+  .print-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #e0dcd4;
+    border-radius: 6px;
+    padding: 9px 11px;
+    margin-bottom: 10px;
+  }
+
+  .print-item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9pt;
+    color: #666;
+    margin-bottom: 4px;
+  }
+
+  .print-badge-err {
+    color: #b71c1c;
+    font-weight: 700;
+  }
+
+  .print-stem {
+    font-weight: 700;
+    font-size: 10.5pt;
+    margin: 0 0 6px;
+  }
+
+  .print-opts {
+    margin: 0 0 6px;
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .print-opts li {
+    margin: 2px 0;
+    font-size: 10pt;
+  }
+
+  .print-opts li.is-ans {
+    font-weight: 700;
+    color: #146c3a;
+  }
+
+  .print-ans {
+    font-size: 9.5pt;
+    font-weight: 700;
+    color: #146c3a;
+    margin: 2px 0 0;
+  }
+
+  .print-exp {
+    margin: 5px 0 0;
+    padding: 5px 8px;
+    border-left: 2.5px solid #b71c1c;
+    background: #f9f7f3;
+    font-size: 9.2pt;
+    color: #333;
+  }
 }
