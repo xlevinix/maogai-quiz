@@ -4,6 +4,14 @@
   const STORAGE_KEY = 'maogai_quiz_state_v1';
   const THEME_KEY = 'maogai-color-scheme';
 
+  const SOURCE_SHORT = {
+    choice2023: '2023版选择题',
+    bank500: '题库500题',
+    maogai_2023_qa: '2023题库及答案',
+    maogai_choice: '选择题汇编',
+    maogai_mock: '模拟题',
+  };
+
   const TYPE_LABELS = {
     single: '单选题',
     multiple: '多选题',
@@ -367,7 +375,7 @@
     // 顶部元信息
     elTypeTag.textContent = TYPE_LABELS[q.type] || q.type;
     elTypeTag.className = `q-tag q-tag-${q.type}`;
-    elSourceTag.textContent = q.source === 'choice2023' ? '2023版选择题' : '题库500题';
+    elSourceTag.textContent = SOURCE_SHORT[q.source] || q.sourceName || q.source;
     elChapterTag.textContent = q.chapter;
     elOrigNum.textContent = `#${q.origNum}`;
 

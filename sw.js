@@ -1,4 +1,4 @@
-const CACHE_NAME = 'maogai-quiz-v1';
+const CACHE_NAME = 'maogai-quiz-v2';
 const ASSETS = [
   './',
   './index.html',
