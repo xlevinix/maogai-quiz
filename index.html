@@ -101,12 +101,15 @@
       <!-- 统计与进度条 -->
       <section class="progress-strip" aria-label="当前进度">
         <div class="progress-stats">
-          <span id="stat-pos">第 1 / 582 题</span>
-          <span class="stat-dots">
-            <span class="stat-ok">对 <strong id="stat-correct">0</strong></span>
-            <span class="stat-err">错 <strong id="stat-wrong">0</strong></span>
-            <span class="stat-acc">正确率 <strong id="stat-rate">--</strong></span>
-          </span>
+          <span id="stat-pos">第 1 / 1385 题</span>
+          <div class="stat-right">
+            <span id="stat-metrics" class="stat-dots">
+              <span class="stat-ok">对 <strong id="stat-correct">0</strong></span>
+              <span class="stat-err">错 <strong id="stat-wrong">0</strong></span>
+              <span class="stat-acc">正确率 <strong id="stat-rate">--</strong></span>
+            </span>
+            <button type="button" id="btn-toggle-stats" class="stats-toggle-btn" title="隐藏或显示正确率与对错统计" aria-pressed="false">隐藏正确率</button>
+          </div>
         </div>
         <div class="progress-track" aria-hidden="true">
           <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
@@ -237,6 +240,14 @@
 
       <div class="setting-item">
         <div>
+          <div class="setting-title">隐藏正确率与对错统计</div>
+          <div class="setting-desc">只保留当前题号进度，减少刷题焦虑</div>
+        </div>
+        <input type="checkbox" id="setting-hide-stats" class="switch-input">
+      </div>
+
+      <div class="setting-item">
+        <div>
           <div class="setting-title">答对自动下一题</div>
           <div class="setting-desc">单选、判断题答对后自动平滑跳转下一题</div>
         </div>
@@ -258,11 +269,13 @@
       <div class="setting-divider"></div>
 
       <div class="setting-group">
-        <div class="setting-title">跨设备同步 / 备份</div>
-        <div class="setting-desc">导出 JSON 文件可在手机与电脑间同步错题本、收藏和刷题记录。</div>
+        <div class="setting-title">错题本保护与跨设备同步</div>
+        <div id="storage-status-desc" class="setting-desc">已启用本地双备份（localStorage + IndexedDB），可复制同步码存到备忘录或导出 JSON 备份。</div>
         <div class="data-actions">
-          <button type="button" id="btn-export" class="btn-secondary">导出进度 JSON</button>
-          <button type="button" id="btn-import" class="btn-secondary">导入进度 JSON</button>
+          <button type="button" id="btn-copy-code" class="btn-secondary">复制同步码</button>
+          <button type="button" id="btn-paste-code" class="btn-secondary">同步码恢复</button>
+          <button type="button" id="btn-export" class="btn-secondary">导出 JSON</button>
+          <button type="button" id="btn-import" class="btn-secondary">导入 JSON</button>
           <input type="file" id="import-file" accept=".json,application/json" hidden>
         </div>
       </div>

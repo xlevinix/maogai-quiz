@@ -3,6 +3,9 @@
 
   const STORAGE_KEY = 'maogai_quiz_state_v1';
   const THEME_KEY = 'maogai-color-scheme';
+  const IDB_NAME = 'maogai_quiz_backup_db';
+  const IDB_STORE = 'kv';
+  const IDB_KEY = 'state_v1';
 
   const SOURCE_SHORT = {
     choice2023: '2023版选择题',
@@ -49,6 +52,7 @@
       settings: {
         autoNext: true,
         wrongRemoveStreak: 1, // 0=不自动移出, 1=答对1次移出, 2=连对2次移出
+        hideStats: false,
       },
       lastQuestionId: {
         practice: null,
@@ -74,10 +78,64 @@
     }
   }
 
+  // IndexedDB 双备份工具（防止 localStorage 意外丢失）
+  function openBackupDB() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('no idb'));
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function saveToIDB(snapshot) {
+    openBackupDB()
+      .then((db) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(snapshot, IDB_KEY);
+      })
+      .catch(() => {});
+  }
+
+  function loadFromIDB() {
+    return openBackupDB()
+      .then(
+        (db) =>
+          new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          })
+      )
+      .catch(() => null);
+  }
+
+  function requestPersistentStorage() {
+    const descEl = document.getElementById('storage-status-desc');
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage
+        .persist()
+        .then((granted) => {
+          if (descEl && granted) {
+            descEl.textContent = '已获得浏览器持久化存储保护 + 本地双备份（localStorage & IndexedDB），也可复制同步码存到备忘录。';
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {}
+    saveToIDB(state);
   }
 
   // DOM 引用
@@ -94,6 +152,8 @@
   const elBtnUnanswered = $('btn-unanswered-only');
 
   const elStatPos = $('stat-pos');
+  const elStatMetrics = $('stat-metrics');
+  const elBtnToggleStats = $('btn-toggle-stats');
   const elStatCorrect = $('stat-correct');
   const elStatWrong = $('stat-wrong');
   const elStatRate = $('stat-rate');
@@ -322,6 +382,16 @@
     elStatWrong.textContent = String(err);
     elStatRate.textContent = done ? `${Math.round((ok / done) * 100)}%` : '--';
     elProgressFill.style.width = total ? `${((currentIdx + 1) / total) * 100}%` : '0%';
+    applyStatsVisibility();
+  }
+
+  function applyStatsVisibility() {
+    const hidden = Boolean(state.settings.hideStats);
+    elStatMetrics.hidden = hidden;
+    elBtnToggleStats.textContent = hidden ? '显示正确率' : '隐藏正确率';
+    elBtnToggleStats.setAttribute('aria-pressed', String(hidden));
+    const chk = $('setting-hide-stats');
+    if (chk) chk.checked = hidden;
   }
 
   function formatAnswerDisplay(q) {
@@ -647,7 +717,60 @@
     reader.readAsText(file);
   }
 
+  // 同步码编码与恢复（UTF-8 Base64，便于复制到微信/备忘录）
+  function encodeSyncCode(obj) {
+    const json = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return 'MGQ1:' + btoa(bin);
+  }
+
+  function decodeSyncCode(code) {
+    const trimmed = String(code || '').trim();
+    const payload = trimmed.startsWith('MGQ1:') ? trimmed.slice(5) : trimmed;
+    const bin = atob(payload);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json);
+  }
+
+  async function copySyncCode() {
+    const code = encodeSyncCode(state);
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast('同步码已复制，可粘贴到备忘录或微信保存 ✓');
+    } catch {
+      window.prompt('复制下面同步码并妥善保存：', code);
+    }
+  }
+
+  function restoreFromSyncCode() {
+    const input = window.prompt('请粘贴之前保存的同步码（以 MGQ1: 开头）：');
+    if (!input) return;
+    try {
+      const parsed = decodeSyncCode(input);
+      if (!parsed || typeof parsed !== 'object' || !parsed.answers) {
+        throw new Error('invalid');
+      }
+      state = {
+        ...defaultState(),
+        ...parsed,
+        settings: { ...defaultState().settings, ...(parsed.settings || {}) },
+        lastQuestionId: { ...defaultState().lastQuestionId, ...(parsed.lastQuestionId || {}) },
+      };
+      saveState();
+      syncSettingsUI();
+      rebuildList(false);
+      showToast('已通过同步码恢复错题本与进度 ✓');
+    } catch {
+      showToast('同步码无效或已损坏，请检查是否完整复制');
+    }
+  }
+
   function syncSettingsUI() {
+    $('setting-hide-stats').checked = Boolean(state.settings.hideStats);
     $('setting-auto-next').checked = Boolean(state.settings.autoNext);
     $('setting-wrong-remove').value = String(state.settings.wrongRemoveStreak);
     updateThemeButtons();
@@ -816,6 +939,19 @@
       btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
     });
 
+    elBtnToggleStats.addEventListener('click', () => {
+      state.settings.hideStats = !state.settings.hideStats;
+      saveState();
+      applyStatsVisibility();
+      showToast(state.settings.hideStats ? '已隐藏正确率，安心刷题' : '已显示正确率');
+    });
+
+    $('setting-hide-stats').addEventListener('change', (e) => {
+      state.settings.hideStats = e.target.checked;
+      saveState();
+      applyStatsVisibility();
+    });
+
     $('setting-auto-next').addEventListener('change', (e) => {
       state.settings.autoNext = e.target.checked;
       saveState();
@@ -827,6 +963,8 @@
       render();
     });
 
+    $('btn-copy-code').addEventListener('click', copySyncCode);
+    $('btn-paste-code').addEventListener('click', restoreFromSyncCode);
     $('btn-export').addEventListener('click', exportProgress);
     $('btn-import').addEventListener('click', () => $('import-file').click());
     $('import-file').addEventListener('change', (e) => {
@@ -915,6 +1053,33 @@
 
   async function init() {
     setupDialogLightDismissFallback();
+    requestPersistentStorage();
+
+    // 若 localStorage 为空但 IndexedDB 中有备份，自动无感恢复
+    const hasLocal =
+      Object.keys(state.answers).length > 0 ||
+      Object.keys(state.wrongBook).length > 0 ||
+      state.favorites.length > 0;
+    if (!hasLocal) {
+      const backup = await loadFromIDB();
+      if (backup && typeof backup === 'object' && backup.answers) {
+        const hasBackupData =
+          Object.keys(backup.answers || {}).length > 0 ||
+          Object.keys(backup.wrongBook || {}).length > 0 ||
+          (backup.favorites || []).length > 0;
+        if (hasBackupData) {
+          state = {
+            ...defaultState(),
+            ...backup,
+            settings: { ...defaultState().settings, ...(backup.settings || {}) },
+            lastQuestionId: { ...defaultState().lastQuestionId, ...(backup.lastQuestionId || {}) },
+          };
+          saveState();
+          showToast('已从本地备份自动恢复错题与进度 ✓');
+        }
+      }
+    }
+
     syncSettingsUI();
     bindEvents();
 
