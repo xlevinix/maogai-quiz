@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="毛概刷题">
-  <title>毛概刷题本 · 全题库 1385 题</title>
+  <title>毛概刷题本 · 分层题库 1404 题</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -29,7 +29,7 @@
           <span class="brand-badge" aria-hidden="true">毛</span>
           <div class="brand-text">
             <h1>毛概刷题本</h1>
-            <p id="header-subtitle" class="brand-sub">共 1385 题</p>
+            <p id="header-subtitle" class="brand-sub">共 1404 题</p>
           </div>
         </div>
         <div class="topbar-actions">
@@ -60,16 +60,29 @@
 
     <!-- 刷题主区 -->
     <main class="main-content">
+      <!-- 专题板块分层导航（仅刷题视图展示） -->
+      <section id="section-nav-wrap" class="section-nav-wrap" aria-label="专题板块">
+        <div id="section-bar" class="section-bar" role="tablist">
+          <button type="button" class="section-pill is-active" data-section="mock">🎯 模拟卷 <span class="sec-cnt">100</span></button>
+          <button type="button" class="section-pill" data-section="chapter_core">📘 章节精选 <span class="sec-cnt">82</span></button>
+          <button type="button" class="section-pill" data-section="high_freq">🔥 高频重点 <span class="sec-cnt">280</span></button>
+          <button type="button" class="section-pill" data-section="supplement">🧩 查漏补缺 <span class="sec-cnt">677</span></button>
+          <button type="button" class="section-pill" data-section="legacy_ext">📦 旧版扩展 <span class="sec-cnt">265</span></button>
+          <button type="button" class="section-pill" data-section="all">📚 全部 <span class="sec-cnt">1404</span></button>
+        </div>
+        <p id="section-desc" class="section-desc">今日两套期末模拟卷（卷一50+卷二50），逐题附教材原文解析与纠错</p>
+      </section>
+
       <!-- 筛选与模式工具条 -->
       <section class="filter-bar" aria-label="题库筛选">
         <div class="filter-row">
           <select id="filter-source" aria-label="选择题库">
-            <option value="all">全部题库（1385题）</option>
+            <option value="all">全部来源</option>
+            <option value="mock_word">期末模拟卷（带精解·100题）</option>
             <option value="choice2023">毛概2023版选择题（分章·82题）</option>
             <option value="bank500">毛概题库500题（全题型·500题）</option>
-            <option value="maogai_2023_qa">毛概2023题库及答案（补充·295题）</option>
-            <option value="maogai_choice">毛概选择题汇编（补充·427题）</option>
-            <option value="maogai_mock">毛概模拟题（补充·81题）</option>
+            <option value="maogai_2023_qa">毛概2023题库及答案（295题）</option>
+            <option value="maogai_choice">毛概选择题汇编（427题）</option>
           </select>
 
           <select id="filter-chapter" aria-label="选择章节">
@@ -133,8 +146,9 @@
         <div class="q-meta">
           <div class="q-tags">
             <span id="q-type-tag" class="q-tag q-tag-single">单选题</span>
-            <span id="q-source-tag" class="q-tag q-tag-muted">毛概2023版</span>
-            <span id="q-chapter-tag" class="q-tag q-tag-muted">第一章</span>
+            <span id="q-source-tag" class="q-tag q-tag-muted">期末模拟卷</span>
+            <span id="q-chapter-tag" class="q-tag q-tag-muted">卷一</span>
+            <span id="q-reason-tag" class="q-tag q-tag-reason" hidden></span>
           </div>
           <div class="q-meta-right">
             <span id="q-wrong-count" class="wrong-count-pill" hidden>错 1 次</span>
@@ -172,6 +186,7 @@
             <span id="feedback-answer" class="feedback-answer"></span>
           </div>
           <p id="feedback-extra" class="feedback-extra" hidden></p>
+          <div id="feedback-explanation" class="feedback-explanation" hidden></div>
         </div>
       </article>
 

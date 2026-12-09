@@ -8,11 +8,20 @@
   const IDB_KEY = 'state_v1';
 
   const SOURCE_SHORT = {
+    mock_word: '期末模拟卷',
     choice2023: '2023版选择题',
     bank500: '题库500题',
     maogai_2023_qa: '2023题库及答案',
     maogai_choice: '选择题汇编',
-    maogai_mock: '模拟题',
+  };
+
+  const SECTION_DESCS = {
+    mock: '今日两套期末模拟卷（卷一 50 + 卷二 50），逐题附教材原文解析与纠错',
+    chapter_core: '2023版分章精炼选择题（第 1–7 章），体量小、重复率高，适合快速过全书骨架',
+    high_freq: '跨多套题库高频母题 + 模拟卷同考点变式延伸，考前冲高分核心区',
+    supplement: '2023版毛概范围内的其余题目，学有余力时用来全面扫盲',
+    legacy_ext: '旧版教材第 8–14 章习思想/新时代专题题，单独隔离不干扰核心复习',
+    all: '全部 1,404 道毛概题库（含模拟卷精解、章节精选、高频重点、查漏补缺与旧版扩展）',
   };
 
   const TYPE_LABELS = {
@@ -33,6 +42,7 @@
 
   const ui = {
     view: 'practice', // practice | wrong | favorites
+    section: 'mock',  // mock | chapter_core | high_freq | supplement | legacy_ext | all
     source: 'all',
     chapter: 'all',
     type: 'all',
@@ -143,6 +153,9 @@
   const elSubtitle = $('header-subtitle');
   const elBadgeWrong = $('badge-wrong');
   const elBadgeFav = $('badge-fav');
+  const elSectionWrap = $('section-nav-wrap');
+  const elSectionBar = $('section-bar');
+  const elSectionDesc = $('section-desc');
   const elFilterSource = $('filter-source');
   const elFilterChapter = $('filter-chapter');
   const elFilterType = $('filter-type');
@@ -172,6 +185,7 @@
   const elTypeTag = $('q-type-tag');
   const elSourceTag = $('q-source-tag');
   const elChapterTag = $('q-chapter-tag');
+  const elReasonTag = $('q-reason-tag');
   const elWrongCount = $('q-wrong-count');
   const elOrigNum = $('q-orig-num');
   const elStem = $('q-stem');
@@ -188,6 +202,7 @@
   const elFeedbackStatus = $('feedback-status');
   const elFeedbackAnswer = $('feedback-answer');
   const elFeedbackExtra = $('feedback-extra');
+  const elFeedbackExplanation = $('feedback-explanation');
 
   const elBtnPrev = $('btn-prev');
   const elBtnNext = $('btn-next');
@@ -272,7 +287,11 @@
   // 章节下拉框联动更新
   function rebuildChapterOptions() {
     const prev = ui.chapter;
-    const pool = allQuestions.filter((q) => ui.source === 'all' || q.source === ui.source);
+    const pool = allQuestions.filter((q) => {
+      if (ui.view === 'practice' && ui.section !== 'all' && q.section !== ui.section) return false;
+      if (ui.source !== 'all' && q.source !== ui.source) return false;
+      return true;
+    });
     const seen = new Map();
     for (const q of pool) {
       const key = `${q.source}::${q.chapter}`;
@@ -329,12 +348,13 @@
     let list = allQuestions.filter((q) => {
       if (ui.view === 'wrong' && !state.wrongBook[q.id]) return false;
       if (ui.view === 'favorites' && !state.favorites.includes(q.id)) return false;
+      if (ui.view === 'practice' && ui.section !== 'all' && q.section !== ui.section) return false;
       if (ui.source !== 'all' && q.source !== ui.source) return false;
       if (ui.chapter !== 'all' && q.chapter !== ui.chapter) return false;
       if (ui.type !== 'all' && q.type !== ui.type) return false;
       if (ui.unansweredOnly && state.answers[q.id]) return false;
       if (kw) {
-        const hay = (q.question + ' ' + q.options.map((o) => o.text).join(' ') + ' ' + q.answer.join(' ')).toLowerCase();
+        const hay = (q.question + ' ' + q.options.map((o) => o.text).join(' ') + ' ' + q.answer.join(' ') + ' ' + (q.explanation || '')).toLowerCase();
         if (!hay.includes(kw)) return false;
       }
       return true;
@@ -402,6 +422,12 @@
   function render() {
     updateStats();
 
+    // 专题板块条仅在刷题练习视图显示
+    elSectionWrap.hidden = ui.view !== 'practice';
+    if (!elSectionWrap.hidden) {
+      elSectionDesc.textContent = SECTION_DESCS[ui.section] || '';
+    }
+
     // 错题本上下文条
     const wrongTotal = Object.keys(state.wrongBook).length;
     elWrongBanner.hidden = ui.view !== 'wrong' || wrongTotal === 0;
@@ -447,6 +473,12 @@
     elTypeTag.className = `q-tag q-tag-${q.type}`;
     elSourceTag.textContent = SOURCE_SHORT[q.source] || q.sourceName || q.source;
     elChapterTag.textContent = q.chapter;
+    if (q.reason) {
+      elReasonTag.hidden = false;
+      elReasonTag.textContent = `🔥 ${q.reason}`;
+    } else {
+      elReasonTag.hidden = true;
+    }
     elOrigNum.textContent = `#${q.origNum}`;
 
     const wrongInfo = state.wrongBook[q.id];
@@ -550,8 +582,16 @@
         elFeedbackStatus.textContent = ui.studyMode ? '背题模式' : '参考答案';
         elFeedbackAnswer.textContent = `正确答案：${ansText}`;
       }
+
+      if (q.explanation) {
+        elFeedbackExplanation.hidden = false;
+        elFeedbackExplanation.textContent = `📖 解析：${q.explanation}`;
+      } else {
+        elFeedbackExplanation.hidden = true;
+      }
     } else {
       elFeedback.hidden = true;
+      elFeedbackExplanation.hidden = true;
     }
   }
 
@@ -786,6 +826,22 @@
         ui.view = v;
         wrongSessionAnswers = {};
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+        rebuildChapterOptions();
+        rebuildList(false);
+      });
+    });
+
+    // 专题板块切换
+    elSectionBar.querySelectorAll('.section-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const sec = pill.dataset.section;
+        if (sec === ui.section) return;
+        ui.section = sec;
+        ui.source = 'all';
+        ui.chapter = 'all';
+        elFilterSource.value = 'all';
+        elSectionBar.querySelectorAll('.section-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
+        rebuildChapterOptions();
         rebuildList(false);
       });
     });
@@ -910,6 +966,7 @@
 
     $('btn-reset-filters').addEventListener('click', () => {
       ui.view = 'practice';
+      ui.section = 'all';
       ui.source = 'all';
       ui.chapter = 'all';
       ui.type = 'all';
@@ -922,6 +979,9 @@
       elBtnUnanswered.textContent = '全部';
       document.querySelectorAll('.tab-btn').forEach((b) =>
         b.classList.toggle('is-active', b.dataset.view === 'practice')
+      );
+      elSectionBar.querySelectorAll('.section-pill').forEach((p) =>
+        p.classList.toggle('is-active', p.dataset.section === 'all')
       );
       rebuildChapterOptions();
       rebuildList(false);
